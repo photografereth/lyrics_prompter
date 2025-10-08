@@ -63,7 +63,7 @@ export function ChatMessage({ message, onCopy }: ChatMessageProps) {
           isUser && 'flex-row-reverse'
         )}>
           <span>
-            {message.timestamp.toLocaleTimeString('pt-BR', {
+            {new Date(message.timestamp).toLocaleTimeString('pt-BR', {
               hour: '2-digit',
               minute: '2-digit',
             })}
