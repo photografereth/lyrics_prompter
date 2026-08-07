@@ -1,293 +1,305 @@
-import { LyricsStructure, SunoAIFormat, MusicGenre } from '@/types';
+import {
+  LyricsStructure,
+  MusicGenre,
+  MusicMood,
+  SunoAdvancedFormat,
+  SunoOptions,
+  SunoValidationResult,
+  SunoFieldValidation,
+  SunoSectionType,
+  Verse,
+  VocalAnnotation,
+  SUNO_LIMITS,
+} from '@/types';
+import {
+  getGenreProfile,
+  MOOD_STYLE_MAP,
+  VOCAL_GENDER_STYLE,
+} from './sunoStyleLibrary';
+
+/** Human-readable Suno meta-tag for each section type */
+const SECTION_TAGS: Record<SunoSectionType, string> = {
+  intro: '[Intro]',
+  verse: '[Verse]',
+  'pre-chorus': '[Pre-Chorus]',
+  chorus: '[Chorus]',
+  'post-chorus': '[Post-Chorus]',
+  bridge: '[Bridge]',
+  hook: '[Hook]',
+  break: '[Break]',
+  'instrumental-break': '[Instrumental Break]',
+  solo: '[Guitar Solo]',
+  interlude: '[Interlude]',
+  spoken: '[Spoken Word]',
+  outro: '[Outro]',
+  end: '[End]',
+};
+
+const ANNOTATION_TAGS: Record<VocalAnnotation, string> = {
+  'female-vocal': '[Female Vocal]',
+  'male-vocal': '[Male Vocal]',
+  duet: '[Duet]',
+  harmonies: '[Harmonies]',
+  whisper: '[Whisper]',
+  'spoken-word': '[Spoken Word]',
+  'ad-libs': '[Ad-libs]',
+  'powerful-vocals': '[Powerful Vocals]',
+  'soft-vocals': '[Soft Vocals]',
+};
+
+const DEFAULT_OPTIONS: SunoOptions = {
+  vocalGender: 'any',
+  weirdness: 30,
+  styleInfluence: 70,
+};
 
 class SunoService {
-  formatForSuno(lyrics: LyricsStructure, genre?: MusicGenre): SunoAIFormat {
-    const structure = this.generateStructure(lyrics);
-    const tags = this.generateTags(lyrics, genre);
-    const prompt = this.generatePrompt(lyrics, genre);
-    const formattedLyrics = this.formatLyrics(lyrics);
+  /**
+   * Builds the full Suno Custom Mode form: one value per real Suno field,
+   * ready to be copied into the corresponding input.
+   */
+  buildAdvancedFormat(
+    lyrics: LyricsStructure,
+    genre?: MusicGenre,
+    mood?: MusicMood,
+    options?: Partial<SunoOptions>
+  ): SunoAdvancedFormat {
+    const opts: SunoOptions = { ...DEFAULT_OPTIONS, ...options };
+    const profile = getGenreProfile(genre);
 
     return {
-      structure,
-      tags,
-      prompt,
-      lyrics: formattedLyrics,
+      title: this.buildTitle(lyrics),
+      lyrics: this.formatLyrics(lyrics),
+      style: this.buildStyle(genre, mood, opts),
+      excludeStyles: this.buildExcludeStyles(genre, opts),
+      vocalGender: opts.vocalGender,
+      weirdness: profile && options?.weirdness === undefined ? profile.sliders.weirdness : opts.weirdness,
+      styleInfluence:
+        profile && options?.styleInfluence === undefined ? profile.sliders.styleInfluence : opts.styleInfluence,
+      persona: opts.persona,
     };
   }
 
-  generateSunoPrompt(lyrics: LyricsStructure, genre?: MusicGenre, customTags?: string[]): string {
-    const format = this.formatForSuno(lyrics, genre);
-
-    if (customTags && customTags.length > 0) {
-      format.tags = [...format.tags, ...customTags];
-    }
-
-    return `${format.prompt}
-
-Tags: ${format.tags.join(', ')}
-
-Estrutura: ${format.structure}
-
-Letra:
-${format.lyrics}`;
+  /** Song title trimmed to Suno's 80-char limit */
+  buildTitle(lyrics: LyricsStructure): string {
+    return (lyrics.title ?? '').trim().slice(0, SUNO_LIMITS.title);
   }
 
-  copyToClipboard(content: string): Promise<boolean> {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(content)
-        .then(() => true)
-        .catch(() => false);
-    } else {
-      // Fallback for older browsers
-      return new Promise((resolve) => {
-        try {
-          const textArea = document.createElement('textarea');
-          textArea.value = content;
-          textArea.style.position = 'fixed';
-          textArea.style.left = '-999999px';
-          textArea.style.top = '-999999px';
-          document.body.appendChild(textArea);
-          textArea.focus();
-          textArea.select();
-
-          const result = document.execCommand('copy');
-          textArea.remove();
-          resolve(result);
-        } catch {
-          resolve(false);
-        }
-      });
-    }
-  }
-
-  private generateStructure(lyrics: LyricsStructure): string {
+  /**
+   * "Style of Music" string in English (Suno responds best to English
+   * descriptors even for Portuguese lyrics), capped at 1000 chars.
+   */
+  buildStyle(genre?: MusicGenre, mood?: MusicMood, options?: Partial<SunoOptions>): string {
     const parts: string[] = [];
+    const profile = getGenreProfile(genre);
 
-    // Group verses by type
-    const versesByType: { [key: string]: number } = {};
+    if (profile) {
+      parts.push(...profile.core);
+      parts.push(...profile.instruments.slice(0, 4));
+      const [minBpm, maxBpm] = profile.bpm;
+      parts.push(`${Math.round((minBpm + maxBpm) / 2)} BPM`);
+      parts.push(...profile.production.slice(0, 2));
+    }
 
-    lyrics.verses.forEach(verse => {
-      versesByType[verse.type] = (versesByType[verse.type] || 0) + 1;
-    });
+    if (mood && MOOD_STYLE_MAP[mood]) {
+      parts.push(MOOD_STYLE_MAP[mood]);
+    }
 
-    // Generate structure string
-    lyrics.verses
-      .sort((a, b) => a.order - b.order)
-      .forEach(verse => {
-        switch (verse.type) {
-          case 'intro':
-            parts.push('[Intro]');
-            break;
-          case 'verse':
-            parts.push('[Verse]');
-            break;
-          case 'chorus':
-            parts.push('[Chorus]');
-            break;
-          case 'bridge':
-            parts.push('[Bridge]');
-            break;
-          case 'outro':
-            parts.push('[Outro]');
-            break;
-          default:
-            parts.push(`[${verse.type}]`);
-        }
-      });
+    const gender = options?.vocalGender ?? 'any';
+    if (VOCAL_GENDER_STYLE[gender]) {
+      parts.push(VOCAL_GENDER_STYLE[gender]);
+    }
 
-    return parts.join(' → ');
+    parts.push('portuguese lyrics', 'brazilian portuguese vocals');
+
+    if (options?.customStyle?.trim()) {
+      parts.push(options.customStyle.trim());
+    }
+
+    return this.joinWithinLimit(parts, SUNO_LIMITS.style);
   }
 
-  private generateTags(lyrics: LyricsStructure, genre?: MusicGenre): string[] {
-    const tags: string[] = [];
-
-    // Always include Portuguese and original tags
-    tags.push('português', 'original');
-
-    // Add genre-specific tags
-    if (genre) {
-      tags.push(genre);
-      tags.push(...this.getGenreTags(genre));
+  /** "Exclude Styles" negative tags, capped at 200 chars */
+  buildExcludeStyles(genre?: MusicGenre, options?: Partial<SunoOptions>): string {
+    if (options?.customExcludeStyles?.trim()) {
+      return options.customExcludeStyles.trim().slice(0, SUNO_LIMITS.excludeStyles);
     }
 
-    // Analyze lyrics content for additional tags
-    const contentTags = this.analyzeContentForTags(lyrics);
-    tags.push(...contentTags);
+    const profile = getGenreProfile(genre);
+    if (!profile) return '';
 
-    // Remove duplicates and return
-    return [...new Set(tags)];
+    return this.joinWithinLimit(profile.exclude, SUNO_LIMITS.excludeStyles);
   }
 
-  private getGenreTags(genre: MusicGenre): string[] {
-    const genreTags: { [key in MusicGenre]: string[] } = {
-      'samba': ['brasileiro', 'percussão', 'tropical'],
-      'bossa-nova': ['suave', 'jazz', 'sofisticado'],
-      'mpb': ['brasileiro', 'popular', 'artístico'],
-      'rock': ['guitarra', 'energia', 'alternativo'],
-      'pop': ['comercial', 'mainstream', 'pegajoso'],
-      'funk': ['batida', 'dança', 'urbano'],
-      'rap': ['hip-hop', 'urbano', 'narrativo'],
-      'sertanejo': ['country', 'brasileiro', 'rural'],
-      'forró': ['nordestino', 'sanfona', 'festa'],
-      'axé': ['carnaval', 'festa', 'bahiano'],
-      'pagode': ['samba', 'festa', 'cavaquinho'],
-      'reggae': ['relaxado', 'jamaicano', 'espiritual'],
-      'country': ['rural', 'guitarra', 'narrativo'],
-      'blues': ['emocional', 'guitarra', 'clássico'],
-      'jazz': ['instrumental', 'improvisação', 'sofisticado'],
-    };
-
-    return genreTags[genre] || [];
-  }
-
-  private analyzeContentForTags(lyrics: LyricsStructure): string[] {
-    const tags: string[] = [];
-    const allText = lyrics.verses
-      .flatMap(verse => verse.lines)
-      .join(' ')
-      .toLowerCase();
-
-    // Emotional tags based on content
-    const emotionalKeywords = {
-      'romântico': ['amor', 'coração', 'paixão', 'beijar', 'casar', 'amar'],
-      'melancólico': ['saudade', 'tristeza', 'solidão', 'chorar', 'partir'],
-      'alegre': ['feliz', 'festa', 'dançar', 'sorrir', 'celebrar'],
-      'nostálgico': ['lembrar', 'tempo', 'passado', 'memória', 'antigamente'],
-      'esperançoso': ['sonho', 'futuro', 'esperança', 'conquistar', 'vencer'],
-    };
-
-    for (const [tag, keywords] of Object.entries(emotionalKeywords)) {
-      if (keywords.some(keyword => allText.includes(keyword))) {
-        tags.push(tag);
-      }
-    }
-
-    // Theme-based tags
-    const themeKeywords = {
-      'amor': ['amor', 'coração', 'paixão', 'namorado', 'namorada'],
-      'família': ['mãe', 'pai', 'filho', 'família', 'casa'],
-      'amizade': ['amigo', 'companheiro', 'junto', 'união'],
-      'natureza': ['mar', 'sol', 'lua', 'estrela', 'vento', 'flor'],
-      'cidade': ['cidade', 'rua', 'prédio', 'urbano', 'metrópole'],
-    };
-
-    for (const [tag, keywords] of Object.entries(themeKeywords)) {
-      if (keywords.some(keyword => allText.includes(keyword))) {
-        tags.push(tag);
-      }
-    }
-
-    return tags;
-  }
-
-  private generatePrompt(lyrics: LyricsStructure, genre?: MusicGenre): string {
-    let prompt = 'Música em português brasileiro';
-
-    if (genre) {
-      prompt += ` no estilo ${genre}`;
-    }
-
-    if (lyrics.title) {
-      prompt += ` intitulada "${lyrics.title}"`;
-    }
-
-    // Add structural information
-    const verseCount = lyrics.verses.filter(v => v.type === 'verse').length;
-    const hasChorus = lyrics.verses.some(v => v.type === 'chorus');
-    const hasBridge = lyrics.verses.some(v => v.type === 'bridge');
-
-    const structureInfo: string[] = [];
-    if (verseCount > 0) structureInfo.push(`${verseCount} verso(s)`);
-    if (hasChorus) structureInfo.push('refrão');
-    if (hasBridge) structureInfo.push('ponte');
-
-    if (structureInfo.length > 0) {
-      prompt += ` com ${structureInfo.join(', ')}`;
-    }
-
-    return prompt;
-  }
-
-  private formatLyrics(lyrics: LyricsStructure): string {
-    const formattedSections: string[] = [];
-
-    // Sort verses by order
+  /** Lyrics with [Section] meta-tags, the format Suno's lyrics field expects */
+  formatLyrics(lyrics: LyricsStructure): string {
     const sortedVerses = [...lyrics.verses].sort((a, b) => a.order - b.order);
 
-    sortedVerses.forEach(verse => {
-      // Add section header
-      let header = '';
-      switch (verse.type) {
-        case 'intro':
-          header = '[Intro]';
-          break;
-        case 'verse':
-          header = '[Verse]';
-          break;
-        case 'chorus':
-          header = '[Chorus]';
-          break;
-        case 'bridge':
-          header = '[Bridge]';
-          break;
-        case 'outro':
-          header = '[Outro]';
-          break;
-      }
-
-      // Format the verse content
+    const sections = sortedVerses.map(verse => {
+      const header = this.buildSectionHeader(verse);
       const content = verse.lines.join('\n');
-      formattedSections.push(`${header}\n${content}`);
+      return content ? `${header}\n${content}` : header;
     });
 
-    return formattedSections.join('\n\n');
+    return sections.join('\n\n');
   }
 
-  validateSunoFormat(format: SunoAIFormat): { isValid: boolean; errors: string[] } {
+  /** Compact structure overview, e.g. "[Intro] → [Verse] → [Chorus]" */
+  buildStructureOverview(lyrics: LyricsStructure): string {
+    return [...lyrics.verses]
+      .sort((a, b) => a.order - b.order)
+      .map(verse => SECTION_TAGS[verse.type] ?? `[${verse.type}]`)
+      .join(' → ');
+  }
+
+  /**
+   * Validates every field against the real Suno Custom Mode limits.
+   * Errors block export; warnings are recommendations.
+   */
+  validate(format: SunoAdvancedFormat): SunoValidationResult {
     const errors: string[] = [];
+    const warnings: string[] = [];
 
-    // Check required fields
-    if (!format.lyrics || format.lyrics.trim().length === 0) {
-      errors.push('Letra não pode estar vazia');
+    const fields: SunoFieldValidation[] = (
+      Object.keys(SUNO_LIMITS) as (keyof typeof SUNO_LIMITS)[]
+    ).map(field => {
+      const length = format[field]?.length ?? 0;
+      const limit = SUNO_LIMITS[field];
+      return { field, length, limit, isValid: length <= limit };
+    });
+
+    for (const field of fields) {
+      if (!field.isValid) {
+        errors.push(
+          `Campo "${field.field}" excede o limite do Suno (${field.length}/${field.limit} caracteres)`
+        );
+      }
     }
 
-    if (!format.tags || format.tags.length === 0) {
-      errors.push('Tags são obrigatórias');
+    if (!format.lyrics.trim()) {
+      errors.push('A letra não pode estar vazia');
+    } else if (!format.lyrics.includes('[')) {
+      errors.push('A letra deve conter meta-tags de seção (ex: [Verse], [Chorus])');
     }
 
-    if (!format.prompt || format.prompt.trim().length === 0) {
-      errors.push('Prompt não pode estar vazio');
+    if (!format.style.trim()) {
+      errors.push('O campo Style of Music não pode estar vazio');
     }
 
-    // Check lyrics length (Suno has limits)
-    if (format.lyrics.length > 3000) {
-      errors.push('Letra muito longa (máximo 3000 caracteres)');
+    if (!format.title.trim()) {
+      warnings.push('Título vazio — o Suno vai gerar um título automático');
     }
 
-    // Check for proper section formatting
-    if (!format.lyrics.includes('[')) {
-      errors.push('Letra deve incluir seções formatadas (ex: [Verse], [Chorus])');
+    if (format.weirdness < 0 || format.weirdness > 100) {
+      errors.push('Weirdness deve estar entre 0 e 100');
+    }
+    if (format.styleInfluence < 0 || format.styleInfluence > 100) {
+      errors.push('Style Influence deve estar entre 0 e 100');
     }
 
-    // Check tags format
-    const invalidTags = format.tags.filter(tag =>
-      tag.includes(' ') || tag.length > 20 || !/^[a-zA-ZáéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ0-9-]+$/.test(tag)
-    );
+    if (format.weirdness > 60) {
+      warnings.push('Weirdness acima de 60% tende a desestabilizar estrutura e vocais');
+    }
 
-    if (invalidTags.length > 0) {
-      errors.push(`Tags inválidas: ${invalidTags.join(', ')} (use apenas letras, números e hífens, sem espaços)`);
+    if (!format.excludeStyles.trim()) {
+      warnings.push('Considere preencher Exclude Styles para evitar elementos indesejados');
+    }
+
+    const hasChorus = /\[(Chorus|Hook)\]/i.test(format.lyrics);
+    if (!hasChorus) {
+      warnings.push('Sem [Chorus] ou [Hook] — músicas com refrão marcado têm resultados mais consistentes');
     }
 
     return {
       isValid: errors.length === 0,
       errors,
+      warnings,
+      fields,
     };
   }
 
+  /**
+   * Single copy-paste summary of the whole form, for sharing or archiving.
+   * Field-by-field copy (via the export panel) is the primary flow.
+   */
+  buildFullExport(format: SunoAdvancedFormat): string {
+    const lines = [
+      `Title: ${format.title || '(auto)'}`,
+      '',
+      `Style of Music:`,
+      format.style,
+      '',
+      `Exclude Styles: ${format.excludeStyles || '(none)'}`,
+      '',
+      `Vocal Gender: ${format.vocalGender === 'any' ? 'Auto' : format.vocalGender}`,
+      `Weirdness: ${format.weirdness}%`,
+      `Style Influence: ${format.styleInfluence}%`,
+    ];
+
+    if (format.persona) {
+      lines.push(`Persona: ${format.persona}`);
+    }
+
+    lines.push('', 'Lyrics:', format.lyrics);
+
+    return lines.join('\n');
+  }
+
+  copyToClipboard(content: string): Promise<boolean> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(content)
+        .then(() => true)
+        .catch(() => false);
+    }
+
+    return new Promise((resolve) => {
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = content;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        const result = document.execCommand('copy');
+        textArea.remove();
+        resolve(result);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
   generateSunoUrl(): string {
-    // This would generate a URL to Suno AI with pre-filled content
-    // For now, just return the Suno AI create page
-    return 'https://app.suno.ai/create';
+    return 'https://suno.com/create';
+  }
+
+  private buildSectionHeader(verse: Verse): string {
+    const tag = SECTION_TAGS[verse.type] ?? `[${verse.type}]`;
+    if (!verse.annotations?.length) return tag;
+
+    const annotationTags = verse.annotations
+      .map(a => ANNOTATION_TAGS[a])
+      .filter(Boolean)
+      .join(' ');
+
+    return annotationTags ? `${tag} ${annotationTags}` : tag;
+  }
+
+  /** Joins comma-separated parts, dropping items that would exceed the limit */
+  private joinWithinLimit(parts: string[], limit: number): string {
+    const unique = [...new Set(parts.map(p => p.trim()).filter(Boolean))];
+    let result = '';
+
+    for (const part of unique) {
+      const candidate = result ? `${result}, ${part}` : part;
+      if (candidate.length > limit) break;
+      result = candidate;
+    }
+
+    return result;
   }
 }
 

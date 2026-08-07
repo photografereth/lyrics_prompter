@@ -1,192 +1,137 @@
 # 🎵 Lyrics Prompter
 
-Um agente especializado em criação de letras musicais em português brasileiro, com interface de chat e canvas para formatação otimizada para o Suno AI.
+> **Um presente do FM LAB para a comunidade musical brasileira** 🇧🇷
+>
+> Crie letras em português otimizadas para o **Suno AI** — com todos os campos do Custom Mode preenchidos automaticamente: Style of Music em inglês, Exclude Styles, meta-tags de seção, Vocal Gender, Weirdness e Style Influence.
 
-## ✨ Funcionalidades
+Open source, gratuito, roda 100% na sua máquina. Feito para músicos, produtores e letristas que querem tirar o máximo do Suno sem decorar prompt engineering.
 
-### 🤖 IA Conversacional
-- Chat inteligente para criação colaborativa de letras
-- Geração automática baseada em temas, gêneros e estilos
-- Sugestões contextuais e melhorias em tempo real
-- Suporte para diversos gêneros musicais brasileiros
+## ✨ Por que este projeto é diferente
 
-### ✏️ Editor Avançado
-- Editor visual com análise de rimas e métricas
-- Estruturação automática (versos, refrãos, pontes)
-- Contador de sílabas e análise de ritmo
-- Sugestões de rimas em português
+A maioria das ferramentas gera um "texto de prompt" genérico. O Lyrics Prompter espelha o **formulário real do Suno Custom Mode (v5/v5.5)**, campo a campo:
 
-### 🎯 Formatação Suno AI
-- Export otimizado para Suno AI
-- Tags automáticas baseadas no conteúdo
-- Estrutura formatada para IA musical
-- Cópia direta para clipboard
+| Campo do Suno | O que o app gera | Limite respeitado |
+|---|---|---|
+| **Title** | Título da música | 80 caracteres |
+| **Lyrics** | Letra com meta-tags (`[Verse]`, `[Pre-Chorus]`, `[Hook]`, `[Instrumental Break]`...) | 5.000 caracteres |
+| **Style of Music** | Descrição em inglês (o Suno responde melhor a descritores em inglês, mesmo com letra em PT) com gênero, instrumentação, BPM e mood | 1.000 caracteres |
+| **Exclude Styles** | Tags negativas sugeridas por gênero | 200 caracteres |
+| **Vocal Gender** | Masculino / Feminino / Auto | — |
+| **Weirdness** | Slider com valor recomendado por gênero | 0–100% |
+| **Style Influence** | Slider com valor recomendado por gênero | 0–100% |
 
-### 📂 Gerenciamento de Projetos
-- Múltiplos projetos com histórico
-- Versionamento automático
-- Preview em tempo real
-- Exportação em diversos formatos
+Cada campo tem **contador de caracteres, validação e botão de copiar individual** — é só colar no campo correspondente do Suno.
 
-## 🚀 Começando
+## 🎛️ Funcionalidades
 
-### Pré-requisitos
+- **🤖 Chat de criação com IA** — descreva o tema e refine a letra conversando (a chave de API fica só no servidor, nunca no navegador)
+- **✏️ Editor estruturado** — 14 tipos de seção do Suno + anotações vocais (`[Harmonies]`, `[Whisper]`, `[Ad-libs]`...)
+- **🎼 Biblioteca de estilos** — perfis completos em inglês para 15 gêneros (samba, sertanejo, MPB, funk, forró, pagode, axé, bossa nova...) com instrumentação, BPM típico e sliders recomendados
+- **🔍 Análise de rimas e métrica** em português
+- **✅ Validação em tempo real** contra os limites reais do Suno, com erros e avisos acionáveis
+- **📂 Múltiplos projetos** persistidos localmente no navegador
 
-- Node.js 18+
-- npm ou yarn
+## 🚀 Rodando local
 
-### Instalação
+Pré-requisitos: Node.js 18+
 
-1. Clone o repositório:
 ```bash
-git clone <repo-url>
+git clone https://github.com/photografereth/lyrics_prompter.git
 cd lyrics_prompter
-```
-
-2. Instale as dependências:
-```bash
 npm install
-```
-
-3. Configure as variáveis de ambiente:
-```bash
-cp .env.local.example .env.local
-# Edite .env.local e adicione sua chave API do OpenAI
-```
-
-4. Execute o servidor de desenvolvimento:
-```bash
+cp .env.local.example .env.local   # adicione sua OPENAI_API_KEY (opcional)
 npm run dev
 ```
 
-5. Abra [http://localhost:3000](http://localhost:3000) no navegador.
+Abra [http://localhost:3000](http://localhost:3000).
 
-## ⚙️ Configuração
+> **Sem chave de API?** O app funciona em modo demo: o editor, a formatação Suno e a validação funcionam normalmente — só a geração por IA fica indisponível.
 
-### Chave API do OpenAI
+### Configuração de IA
 
-Para usar as funcionalidades completas de IA, você precisa configurar uma chave API do OpenAI:
+No `.env.local` (a chave fica **apenas no servidor**, via API routes):
 
-1. Crie uma conta em [OpenAI](https://platform.openai.com/)
-2. Gere uma chave API
-3. Adicione no arquivo `.env.local`:
-```
-NEXT_PUBLIC_OPENAI_API_KEY=sua_chave_aqui
+```bash
+OPENAI_API_KEY=sua_chave_aqui
+# OPENAI_MODEL=gpt-4o-mini   # opcional, este é o padrão
 ```
 
-**Nota:** Sem a chave API, a aplicação funcionará em modo demo com letras de exemplo.
+## 🎯 Fluxo de uso
 
-## 🎯 Como Usar
+1. **Crie um projeto** na sidebar
+2. **Converse com a IA** — "quero um sertanejo sofrido sobre reencontro" — ou monte a letra direto no editor
+3. **Escolha gênero e mood** no painel Suno — o app monta Style, Exclude e sliders automaticamente
+4. **Ajuste** Vocal Gender, Weirdness e Style Influence se quiser
+5. **Copie campo a campo** para o Suno Custom Mode (ou "Copiar Tudo" / exportar TXT)
 
-### 1. Criando um Projeto
-- Clique em "Novo Projeto" na sidebar
-- Digite um nome para seu projeto
-- Comece a criar no chat ou editor
+## 🧪 Desenvolvimento
 
-### 2. Chat de Criação
-- Descreva o tema, gênero ou estilo desejado
-- A IA irá gerar sugestões e letras
-- Refine através da conversa
-- As letras aparecem automaticamente no editor
+```bash
+npm run dev            # servidor de desenvolvimento
+npm run build          # build de produção
+npm run lint           # ESLint
+npm run type-check     # TypeScript
+npm test               # testes (Vitest)
+npm run test:coverage  # cobertura
+```
 
-### 3. Editor de Letras
-- Adicione versos, refrões e outras seções
-- Use a análise de rimas para melhorar a qualidade
-- Visualize sugestões em tempo real
-- Organize a estrutura da música
+### Stack
 
-### 4. Preview e Export
-- Visualize a formatação final
-- Copie diretamente para o Suno AI
-- Exporte em formato texto
-- Compartilhe seu trabalho
+- **Next.js 15** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS** + Lucide Icons + Framer Motion
+- **Zustand** com persistência local
+- **API routes server-side** para IA (OpenAI, modelo configurável)
+- **Vitest** para testes
 
-## 🛠️ Tecnologias
-
-- **Frontend:** Next.js 15, React 18, TypeScript
-- **Styling:** Tailwind CSS
-- **Estado:** Zustand com persistência
-- **IA:** OpenAI GPT-3.5-turbo
-- **UI:** Lucide Icons, Framer Motion
-- **Canvas:** Konva.js para edição visual
-
-## 📁 Estrutura do Projeto
+### Estrutura
 
 ```
 src/
-├── app/                 # App Router (Next.js)
-├── components/          # Componentes React
-│   ├── chat/           # Sistema de chat
-│   ├── editor/         # Editor de letras
-│   ├── preview/        # Preview e export
-│   ├── sidebar/        # Navegação de projetos
-│   └── ui/             # Componentes base
-├── services/           # Serviços (IA, análise, formatação)
-├── store/              # Estado global (Zustand)
-├── types/              # Definições TypeScript
-└── utils/              # Utilitários
-```
-
-## 🎨 Gêneros Suportados
-
-- 🥁 Samba
-- 🎸 Bossa Nova
-- 🎵 MPB (Música Popular Brasileira)
-- 🎸 Rock
-- 🎤 Pop
-- 🕺 Funk
-- 🎤 Rap/Hip-Hop
-- 🤠 Sertanejo
-- 🪗 Forró
-- 🎺 Axé
-- 🎶 Pagode
-- 🌴 Reggae
-
-## 🚀 Deploy
-
-### Vercel (Recomendado)
-
-1. Conecte seu repositório ao Vercel
-2. Configure as variáveis de ambiente
-3. Deploy automático
-
-### Outros Provedores
-
-```bash
-# Build para produção
-npm run build
-
-# Start em produção
-npm start
+├── app/                 # App Router + API routes (/api/chat, /api/lyrics)
+├── components/          # Chat, editor, painel Suno, sidebar, UI base
+├── services/
+│   ├── sunoService.ts       # Geração e validação do formato Suno Custom Mode
+│   ├── sunoStyleLibrary.ts  # Perfis de estilo por gênero (inglês, BPM, sliders)
+│   ├── aiService.ts         # Facade cliente → API routes
+│   └── rhymeService.ts      # Análise de rimas/métrica em PT
+├── lib/                 # Cliente OpenAI server-side + system prompts
+├── store/               # Estado global (Zustand)
+├── types/               # Tipos, incluindo SunoAdvancedFormat e SUNO_LIMITS
+└── utils/               # Utilitários
+tests/                   # Testes Vitest dos serviços
 ```
 
 ## 🤝 Contribuindo
 
+Contribuições são muito bem-vindas! Ideias no radar:
+
+- [ ] Presets completos de estrutura por gênero (templates prontos)
+- [ ] Biblioteca de personas salvas
+- [ ] Suporte a outros provedores de IA (Claude, modelos locais via Ollama)
+- [ ] Histórico de versões por projeto
+- [ ] Feedback loop: análise de métrica corrigindo versos automaticamente
+
+Fluxo padrão:
+
 1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
+2. Crie uma branch (`git checkout -b feature/MinhaFeature`)
+3. Commit (`git commit -m 'Adiciona MinhaFeature'`)
+4. Push (`git push origin feature/MinhaFeature`)
 5. Abra um Pull Request
 
-## 🛡️ Segurança
+## 🛡️ Uso responsável
 
-- ✅ Criação de letras originais
-- ✅ Análise de estruturas líricas
-- ✅ Ferramentas educativas
-- ❌ Reprodução de material protegido
+- ✅ Criação de letras **originais**
+- ✅ Ferramentas educativas de composição
+- ❌ Reprodução de letras protegidas por direitos autorais
 - ❌ Conteúdo ofensivo ou discriminatório
 
 ## 📝 Licença
 
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes.
-
-## 🙏 Agradecimentos
-
-- Comunidade musical brasileira
-- Desenvolvedores open source
-- OpenAI pela tecnologia de IA
-- Todos os testadores e colaboradores
+MIT — veja [LICENSE](LICENSE). Use, modifique e compartilhe à vontade.
 
 ---
 
-**Feito com ❤️ para músicos brasileiros** 🇧🇷
+**Feito com ❤️ pelo [FM LAB](https://github.com/photografereth) para músicos brasileiros** 🇧🇷
+
+Se este projeto te ajudou, deixe uma ⭐ e compartilhe sua música criada com ele nas redes marcando o FM LAB!
