@@ -14,13 +14,16 @@ npm run dev
 
 ## Antes de abrir um PR
 
-Rode a tríade de validação — os três precisam passar:
+Rode a validação — tudo precisa passar:
 
 ```bash
 npm run lint
 npm run type-check
 npm test
+npm run build
 ```
+
+O CI (GitHub Actions) roda exatamente esses quatro passos em cada PR — rodá-los localmente evita idas e vindas.
 
 ## Onde contribuir
 

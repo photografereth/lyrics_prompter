@@ -1,5 +1,8 @@
 # 🎵 Lyrics Prompter
 
+[![CI](https://github.com/photografereth/lyrics_prompter/actions/workflows/ci.yml/badge.svg)](https://github.com/photografereth/lyrics_prompter/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > **Um presente do FM LAB para a comunidade musical brasileira** 🇧🇷
 >
 > Crie letras em português otimizadas para o **Suno AI** — com todos os campos do Custom Mode preenchidos automaticamente: Style of Music em inglês, Exclude Styles, meta-tags de seção, Vocal Gender, Weirdness e Style Influence.
