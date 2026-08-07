@@ -1,7 +1,17 @@
 # Lyrics Prompter - Briefing do Projeto
 
 ## Visão Geral
-O Lyrics Prompter é uma aplicação web que combina inteligência artificial com interface intuitiva para criação de letras musicais em português, especificamente formatadas para uso no Suno AI.
+O Lyrics Prompter é uma aplicação web open source (FM LAB) que combina inteligência artificial com interface intuitiva para criação de letras musicais em português, especificamente formatadas para uso no Suno AI.
+
+## Status Atual (v0.2.0)
+
+**Implementado:**
+- Chat de criação com IA (server-side, chave protegida) e geração estruturada de letras
+- Editor com 14 tipos de seção do Suno + anotações vocais, análise de rimas e métrica em PT
+- Export alinhado ao Suno Custom Mode v5/v5.5: Title, Lyrics com meta-tags, Style of Music em inglês (biblioteca de 15 gêneros com BPM e instrumentação), Exclude Styles, Vocal Gender, Weirdness e Style Influence — com validação por campo e cópia individual
+- Múltiplos projetos persistidos localmente; suíte de testes Vitest para o núcleo Suno
+
+**Próximos passos:** presets de estrutura por gênero, personas salvas, suporte a outros provedores de IA (Claude, Ollama), histórico de versões. Veja o roadmap no README.
 
 ## Objetivos Principais
 
@@ -67,21 +77,20 @@ O Lyrics Prompter é uma aplicação web que combina inteligência artificial co
 ## Especificações Técnicas
 
 ### Frontend
-- **Framework**: React.js com TypeScript
-- **Styling**: Tailwind CSS ou Styled Components
-- **Estado**: Context API ou Zustand
-- **Canvas**: Fabric.js ou React-Canvas-Draw
+- **Framework**: Next.js 15 (App Router) + React 19 com TypeScript
+- **Styling**: Tailwind CSS
+- **Estado**: Zustand com persistência em localStorage
+- **Editor**: Editor estruturado por seções (React), sem dependência de canvas
 
 ### Backend/IA
-- **API**: Node.js/Express ou Python/FastAPI
-- **IA**: Integration com OpenAI GPT ou Anthropic Claude
-- **Database**: PostgreSQL para persistência
-- **Cache**: Redis para sessões
+- **API**: Next.js API routes (server-side, sem backend separado)
+- **IA**: OpenAI (modelo configurável via env); suporte a Claude e modelos locais no roadmap
+- **Persistência**: localStorage no navegador (roda 100% local, sem banco de dados)
 
 ### Integrações
-- **Suno AI**: API para validação de formato
-- **Spotify/Deezer**: Análise de tendências musicais
-- **Rhyme APIs**: Dicionários de rimas em português
+- **Suno AI**: geração de todos os campos do Custom Mode (v5/v5.5) prontos para copiar; ver `docs/SUNO_GUIDE.md`
+- **Rimas**: análise própria em português (`rhymeService`)
+- Futuro: análise de tendências musicais (Spotify/Deezer), dicionários de rimas externos
 
 ## Fluxo de Usuário
 

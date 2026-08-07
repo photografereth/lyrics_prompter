@@ -1,7 +1,7 @@
 # Lyrics Prompter - Escopo do Projeto
 
 ## Objetivo
-Desenvolvimento de um agente especializado em criação de letras musicais em português, com interface de chat e canvas para formatação otimizada para o Suno AI.
+Projeto open source do FM LAB: agente especializado em criação de letras musicais em português, com interface de chat e editor estruturado, gerando output alinhado campo a campo com o Custom Mode do Suno AI (v5/v5.5).
 
 ## Comandos de Desenvolvimento
 
@@ -42,25 +42,41 @@ npm run dev
 - Conteúdo que promova violência ou ódio
 - Uso de dados pessoais não autorizados
 
-## Stack Técnico Proposto
-*A ser definido baseado nas necessidades do projeto*
+### Segurança Técnica
+- Chaves de API ficam APENAS no servidor (`OPENAI_API_KEY`, sem prefixo `NEXT_PUBLIC_`)
+- Toda chamada de IA passa pelas API routes (`/api/chat`, `/api/lyrics`) — nunca chamar provedores de IA direto do cliente
+
+## Stack Técnico
+- **Framework**: Next.js 15 (App Router, Turbopack) + React 19 + TypeScript
+- **Styling**: Tailwind CSS v3 + Lucide Icons + Framer Motion
+- **Estado**: Zustand com persistência em localStorage
+- **IA**: OpenAI via API routes server-side (modelo configurável por `OPENAI_MODEL`, padrão `gpt-4o-mini`)
+- **Testes**: Vitest (+ coverage v8)
 
 ## Estrutura do Projeto
 ```
 /
 ├── src/
-│   ├── components/     # Componentes React
-│   ├── services/       # Serviços de IA e formatação
-│   ├── utils/          # Utilitários gerais
-│   └── types/          # Definições de tipos
+│   ├── app/            # App Router + API routes (/api/chat, /api/lyrics)
+│   ├── components/     # Componentes React (chat, editor, preview, sidebar, ui)
+│   ├── services/       # sunoService, sunoStyleLibrary, aiService, rhymeService
+│   ├── lib/            # Cliente OpenAI server-side + system prompts
+│   ├── store/          # Estado global (Zustand)
+│   ├── utils/          # Utilitários (cn, sectionLabels)
+│   └── types/          # Tipos, incluindo SunoAdvancedFormat e SUNO_LIMITS
 ├── public/             # Assets estáticos
-├── docs/               # Documentação
-└── tests/              # Testes automatizados
+├── docs/               # Documentação (guia de campos do Suno)
+└── tests/              # Testes Vitest dos serviços
 ```
 
+## Convenções do Domínio Suno
+- `SunoAdvancedFormat` (em `src/types/index.ts`) espelha o formulário real do Suno Custom Mode; `SUNO_LIMITS` define os limites de caracteres por campo (title 80, lyrics 5000, style 1000, excludeStyles 200)
+- O campo Style of Music é gerado SEMPRE em inglês (o Suno responde melhor a descritores em inglês, mesmo com letra em português) — descritores novos em `sunoStyleLibrary.ts` não devem conter caracteres acentuados (há teste garantindo isso)
+- Novos tipos de seção ou anotações vocais devem ser adicionados em três lugares: o union type em `types/index.ts`, os mapas de tags em `sunoService.ts` e os labels em `utils/sectionLabels.ts`
+
 ## Critérios de Qualidade
-- Code coverage mínimo: 80%
-- Testes unitários para componentes críticos
-- Validação de entrada de dados
+- Testes unitários para os serviços (núcleo Suno coberto por `tests/`)
+- `npm run lint`, `npm run type-check` e `npm test` devem passar antes de commit
+- Validação de entrada de dados nas API routes
 - Interface responsiva e acessível
 - Performance otimizada para geração de conteúdo

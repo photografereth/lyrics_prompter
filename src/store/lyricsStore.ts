@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import { LyricsProject, ChatMessage, LyricsStructure, SunoAIFormat } from '@/types';
+import { LyricsProject, ChatMessage, LyricsStructure, SunoOptions, MusicGenre, MusicMood } from '@/types';
+
+const DEFAULT_SUNO_OPTIONS: SunoOptions = {
+  vocalGender: 'any',
+  weirdness: 30,
+  styleInfluence: 70,
+};
 
 interface LyricsStore {
   // Current project state
@@ -40,8 +46,9 @@ interface LyricsStore {
   setActiveTab: (tab: 'chat' | 'editor' | 'preview') => void;
 
   // Suno AI actions
-  generateSunoFormat: () => SunoAIFormat | null;
-  updateSunoFormat: (format: SunoAIFormat) => void;
+  updateSunoOptions: (options: Partial<SunoOptions>) => void;
+  setProjectGenre: (genre: MusicGenre | undefined) => void;
+  setProjectMood: (mood: MusicMood | undefined) => void;
 }
 
 export const useLyricsStore = create<LyricsStore>()(
@@ -198,36 +205,53 @@ export const useLyricsStore = create<LyricsStore>()(
         },
 
         // Suno AI actions
-        generateSunoFormat: () => {
-          const { currentProject } = get();
-          if (!currentProject || !currentProject.lyrics.verses.length) return null;
-
-          const lyrics = currentProject.lyrics;
-          const structure = lyrics.verses
-            .map(verse => `[${verse.type}]`)
-            .join(' ');
-
-          const formattedLyrics = lyrics.verses
-            .map(verse => `[${verse.type}]\n${verse.lines.join('\n')}`)
-            .join('\n\n');
-
-          const sunoFormat: SunoAIFormat = {
-            structure,
-            tags: ['português', 'original'],
-            prompt: `Música em português com estrutura: ${structure}`,
-            lyrics: formattedLyrics,
-          };
-
-          return sunoFormat;
-        },
-
-        updateSunoFormat: (format: SunoAIFormat) => {
+        updateSunoOptions: (options: Partial<SunoOptions>) => {
           const { currentProject } = get();
           if (!currentProject) return;
 
           const updatedProject = {
             ...currentProject,
-            sunoFormat: format,
+            sunoOptions: {
+              ...DEFAULT_SUNO_OPTIONS,
+              ...currentProject.sunoOptions,
+              ...options,
+            },
+            updatedAt: new Date(),
+          };
+
+          set((state) => ({
+            currentProject: updatedProject,
+            projects: state.projects.map(p =>
+              p.id === currentProject.id ? updatedProject : p
+            ),
+          }));
+        },
+
+        setProjectGenre: (genre: MusicGenre | undefined) => {
+          const { currentProject } = get();
+          if (!currentProject) return;
+
+          const updatedProject = {
+            ...currentProject,
+            genre,
+            updatedAt: new Date(),
+          };
+
+          set((state) => ({
+            currentProject: updatedProject,
+            projects: state.projects.map(p =>
+              p.id === currentProject.id ? updatedProject : p
+            ),
+          }));
+        },
+
+        setProjectMood: (mood: MusicMood | undefined) => {
+          const { currentProject } = get();
+          if (!currentProject) return;
+
+          const updatedProject = {
+            ...currentProject,
+            mood,
             updatedAt: new Date(),
           };
 

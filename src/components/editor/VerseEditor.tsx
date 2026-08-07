@@ -2,6 +2,7 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Verse } from '@/types';
 import { cn } from '@/utils/cn';
+import { SECTION_LABELS, SECTION_COLORS } from '@/utils/sectionLabels';
 import {
   ChevronUp,
   ChevronDown,
@@ -22,21 +23,8 @@ interface VerseEditorProps {
   onMoveDown?: () => void;
 }
 
-const verseTypeLabels: Record<Verse['type'], string> = {
-  verse: 'Verso',
-  chorus: 'Refrão',
-  bridge: 'Ponte',
-  intro: 'Intro',
-  outro: 'Outro',
-};
-
-const verseTypeColors: Record<Verse['type'], string> = {
-  verse: 'bg-blue-100 text-blue-800',
-  chorus: 'bg-green-100 text-green-800',
-  bridge: 'bg-purple-100 text-purple-800',
-  intro: 'bg-orange-100 text-orange-800',
-  outro: 'bg-red-100 text-red-800',
-};
+const verseTypeLabels = SECTION_LABELS;
+const verseTypeColors = SECTION_COLORS;
 
 export function VerseEditor({
   verse,

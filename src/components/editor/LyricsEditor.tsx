@@ -8,6 +8,16 @@ import { VerseEditor } from './VerseEditor';
 import { RhymeAnalysis } from './RhymeAnalysis';
 import { Plus, Music, Save, Eye } from 'lucide-react';
 import { Verse } from '@/types';
+import { SECTION_LABELS } from '@/utils/sectionLabels';
+
+const QUICK_ADD_SECTIONS: Verse['type'][] = [
+  'verse',
+  'pre-chorus',
+  'chorus',
+  'bridge',
+  'intro',
+  'outro',
+];
 
 export function LyricsEditor() {
   const {
@@ -169,46 +179,33 @@ export function LyricsEditor() {
 
               {/* Add Verse Buttons */}
               <div className="flex flex-wrap gap-2 pt-4 border-t">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addVerse('verse')}
+                {QUICK_ADD_SECTIONS.map((type) => (
+                  <Button
+                    key={type}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addVerse(type)}
+                  >
+                    <Plus size={16} className="mr-2" />
+                    {SECTION_LABELS[type]}
+                  </Button>
+                ))}
+                <select
+                  className="text-sm border rounded px-2 py-1 bg-white text-gray-600"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) addVerse(e.target.value as Verse['type']);
+                  }}
                 >
-                  <Plus size={16} className="mr-2" />
-                  Verso
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addVerse('chorus')}
-                >
-                  <Plus size={16} className="mr-2" />
-                  Refrão
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addVerse('bridge')}
-                >
-                  <Plus size={16} className="mr-2" />
-                  Ponte
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addVerse('intro')}
-                >
-                  <Plus size={16} className="mr-2" />
-                  Intro
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addVerse('outro')}
-                >
-                  <Plus size={16} className="mr-2" />
-                  Outro
-                </Button>
+                  <option value="">+ outra seção...</option>
+                  {(Object.keys(SECTION_LABELS) as Verse['type'][])
+                    .filter((type) => !QUICK_ADD_SECTIONS.includes(type))
+                    .map((type) => (
+                      <option key={type} value={type}>
+                        {SECTION_LABELS[type]}
+                      </option>
+                    ))}
+                </select>
               </div>
             </div>
           </CardContent>
