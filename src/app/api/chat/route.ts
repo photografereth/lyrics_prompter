@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient, OPENAI_MODEL, CHAT_SYSTEM_PROMPT } from '@/lib/openaiServer';
+import { getProvider } from '@/lib/aiProvider';
+import { CHAT_SYSTEM_PROMPT } from '@/lib/prompts';
 
 interface ChatRequestBody {
   messages: { role: 'user' | 'assistant'; content: string }[];
@@ -7,11 +8,11 @@ interface ChatRequestBody {
 }
 
 export async function POST(request: NextRequest) {
-  const openai = getOpenAIClient();
+  const complete = getProvider();
 
-  if (!openai) {
+  if (!complete) {
     return NextResponse.json(
-      { error: 'IA não configurada. Defina OPENAI_API_KEY no arquivo .env.local.' },
+      { error: 'IA não configurada. Confira AI_PROVIDER e as variáveis do serviço escolhido no servidor.' },
       { status: 503 }
     );
   }
@@ -34,25 +35,16 @@ export async function POST(request: NextRequest) {
     : [];
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: OPENAI_MODEL,
-      messages: [
-        { role: 'system', content: CHAT_SYSTEM_PROMPT },
-        ...history,
-        { role: 'user', content: body.userMessage },
-      ],
-      temperature: 0.8,
-      max_tokens: 1000,
-    });
-
-    const content = completion.choices[0]?.message?.content;
+    const content = await complete(CHAT_SYSTEM_PROMPT, [
+      ...history,
+      { role: 'user', content: body.userMessage },
+    ]);
     if (!content) {
       return NextResponse.json({ error: 'Resposta vazia do modelo' }, { status: 502 });
     }
 
     return NextResponse.json({ content });
-  } catch (error) {
-    console.error('Erro na API de chat:', error);
+  } catch {
     return NextResponse.json({ error: 'Falha ao consultar o modelo de IA' }, { status: 502 });
   }
 }

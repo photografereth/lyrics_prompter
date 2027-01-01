@@ -1,18 +1,3 @@
-import OpenAI from 'openai';
-
-/**
- * Server-side OpenAI client. The API key lives only on the server
- * (OPENAI_API_KEY, without the NEXT_PUBLIC_ prefix) so it is never
- * shipped to the browser.
- */
-export function getOpenAIClient(): OpenAI | null {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return null;
-  return new OpenAI({ apiKey });
-}
-
-export const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-
 export const LYRICS_SYSTEM_PROMPT = `Você é um letrista especialista em música brasileira, criando letras originais em português brasileiro otimizadas para o Suno AI.
 
 Diretrizes de composição:
