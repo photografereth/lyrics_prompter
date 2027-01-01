@@ -48,9 +48,11 @@ npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000).
 
-> **Sem chave de API?** O app funciona em modo demo: o editor, a formatação Suno e a validação funcionam normalmente — só a geração por IA fica indisponível.
+> **Sem provedor configurado?** O app funciona em modo demo: o editor, a formatação Suno e a validação funcionam normalmente — só a geração por IA fica indisponível.
 
 ### Configuração de IA
+
+Escolha um provedor e reinicie o servidor. A seleção vale para o chat e a geração de letras. Se você já usa OpenAI, a configuração atual continua válida.
 
 No `.env.local` (a chave fica **apenas no servidor**, via API routes):
 
@@ -58,6 +60,23 @@ No `.env.local` (a chave fica **apenas no servidor**, via API routes):
 OPENAI_API_KEY=sua_chave_aqui
 # OPENAI_MODEL=gpt-4o-mini   # opcional, este é o padrão
 ```
+
+Para trabalhar localmente, instale o modelo no Ollama e confira o nome com `ollama list`. Exemplo para um servidor na mesma máquina do Next.js
+
+```bash
+AI_PROVIDER=ollama
+OLLAMA_MODEL=llama3.2
+# OLLAMA_BASE_URL=http://localhost:11434
+```
+
+O endereço é a raiz do Ollama, sem `/api/chat`. Confira o destino antes de enviar textos privados. Com um endereço remoto ou modelo de nuvem, o processamento pode sair da máquina.
+
+| Outra opção | Variáveis necessárias no servidor |
+| --- | --- |
+| `AI_PROVIDER=anthropic` | `ANTHROPIC_API_KEY` e `ANTHROPIC_MODEL` com o ID de um modelo Claude disponível na conta |
+| `AI_PROVIDER=compatible` | `COMPATIBLE_BASE_URL` (raiz da API, incluindo `/v1` quando necessário), `COMPATIBLE_API_KEY` e `COMPATIBLE_MODEL` para um serviço Chat Completions que aceite `max_tokens` |
+
+Use uma chave própria do serviço escolhido e HTTPS para serviços remotos. O chat envia a mensagem e até dez mensagens anteriores. A geração envia os dados do formulário. Se o modelo falhar ou devolver uma letra inválida, o servidor não tenta outro provedor. Para voltar à OpenAI, remova `AI_PROVIDER` e restaure a configuração original.
 
 ## 🎯 Fluxo de uso
 
@@ -83,7 +102,7 @@ npm run test:coverage  # cobertura
 - **Next.js 15** (App Router) + **React 19** + **TypeScript**
 - **Tailwind CSS** + Lucide Icons + Framer Motion
 - **Zustand** com persistência local
-- **API routes server-side** para IA (OpenAI, modelo configurável)
+- **API routes server-side** para IA (provedor e modelo configuráveis)
 - **Vitest** para testes
 
 ### Estrutura
@@ -97,7 +116,7 @@ src/
 │   ├── sunoStyleLibrary.ts  # Perfis de estilo por gênero (inglês, BPM, sliders)
 │   ├── aiService.ts         # Facade cliente → API routes
 │   └── rhymeService.ts      # Análise de rimas/métrica em PT
-├── lib/                 # Cliente OpenAI server-side + system prompts
+├── lib/                 # Provedores de IA no servidor e prompts de sistema
 ├── store/               # Estado global (Zustand)
 ├── types/               # Tipos, incluindo SunoAdvancedFormat e SUNO_LIMITS
 └── utils/               # Utilitários

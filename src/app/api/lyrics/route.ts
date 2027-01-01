@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient, OPENAI_MODEL, LYRICS_SYSTEM_PROMPT } from '@/lib/openaiServer';
+import { getProvider, parseLyrics } from '@/lib/aiProvider';
+import { LYRICS_SYSTEM_PROMPT } from '@/lib/prompts';
 import { LyricsPrompt } from '@/types';
 
 export async function POST(request: NextRequest) {
-  const openai = getOpenAIClient();
+  const complete = getProvider();
 
-  if (!openai) {
+  if (!complete) {
     return NextResponse.json(
-      { error: 'IA não configurada. Defina OPENAI_API_KEY no arquivo .env.local.' },
+      { error: 'IA não configurada. Confira AI_PROVIDER e as variáveis do serviço escolhido no servidor.' },
       { status: 503 }
     );
   }
@@ -24,32 +25,20 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: OPENAI_MODEL,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: LYRICS_SYSTEM_PROMPT },
-        { role: 'user', content: buildUserPrompt(prompt) },
-      ],
-      temperature: 0.8,
-      max_tokens: 2000,
-    });
-
-    const content = completion.choices[0]?.message?.content;
+    const content = await complete(LYRICS_SYSTEM_PROMPT, [
+      { role: 'user', content: buildUserPrompt(prompt) },
+    ], true);
     if (!content) {
       return NextResponse.json({ error: 'Resposta vazia do modelo' }, { status: 502 });
     }
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(content);
-    } catch {
+    const parsed = parseLyrics(content);
+    if (!parsed) {
       return NextResponse.json({ error: 'O modelo retornou um formato inválido' }, { status: 502 });
     }
 
     return NextResponse.json(parsed);
-  } catch (error) {
-    console.error('Erro na API de geração de letras:', error);
+  } catch {
     return NextResponse.json({ error: 'Falha ao consultar o modelo de IA' }, { status: 502 });
   }
 }
